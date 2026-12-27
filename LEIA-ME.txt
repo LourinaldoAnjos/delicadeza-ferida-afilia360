@@ -1,0 +1,7 @@
+DELICADEZA FERIDA — VERSÃO CELETUS
+1. Extraia o ZIP. Envie os arquivos e a pasta img/ para a raiz do repositório GitHub conectado à Cloudflare Pages.
+2. Em config.js, preencha checkout com o endereço HTTPS real da oferta Celetus. Sem ele, os botões de compra ficam bloqueados pelo JavaScript.
+3. Preencha areaAluno com o endereço HTTPS da área de membros, se disponível. Sem ele, a página de contato orienta pelo e-mail de confirmação da compra.
+4. Oferta preservada: de R$27,00 por R$10,90. Pixel 1863449888259859 e UTMify preservados, sujeitos ao consentimento e à configuração do checkout. Confirme a integração de eventos de compra na Celetus e teste as UTMs.
+5. Confirme os dados do fornecedor, suporte, garantia e condições da oferta antes de publicar. Utilize apenas depoimentos autênticos e autorizados.
+6. Todas as imagens originais foram preservadas. Nenhuma publicação foi realizada automaticamente.
