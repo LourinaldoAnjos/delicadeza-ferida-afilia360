@@ -1,0 +1,12 @@
+{
+  "name": "delicadeza-ferida-checkout-universal",
+  "version": "3.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:producao": "node build.mjs --producao"
+  }
+}
