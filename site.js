@@ -38,8 +38,8 @@ qs("[data-acesso]").forEach(el=>{
  });
  el.replaceChildren(...itens);
 });
-// Consentimento: sem escolha afirmativa, não há rastreamento opcional.
-// A mesma chave da versão anterior conserva autorizações e recusas já registradas.
+// A medição é inicializada na entrada; recusas anteriores continuam respeitadas.
+// Não registrar aceite fictício: a chave existente conserva escolhas explícitas.
 const key=cfg.chaveConsentimento;
 function leitura(){try{const v=localStorage.getItem(key);return ["aceito","recusado"].includes(v)?v:null;}catch(e){return null;}}
 function gravar(v){try{localStorage.setItem(key,v);}catch(e){}}
@@ -51,16 +51,16 @@ const vendas=!!document.getElementById("vendas");
 let preferencia=leitura(),iniciou=false,metaProprio=false,checkoutRegistrado=false;
 const metaSrc="https://connect.facebook.net/en_US/fbevents.js";
 const utmSrc="https://cdn.utmify.com.br/scripts/utms/latest.js";
-function autorizado(){return podeRastrear&&preferencia==="aceito";}
+function medicaoAtiva(){return podeRastrear&&preferencia!=="recusado";}
 function dadosEvento(){
  return {content_name:cfg.produto,content_type:"product",currency:"BRL",value:Number(cfg.preco.replace(/[^0-9]/g,""))/100};
 }
 function disparar(nome,params){
- if(!autorizado()||!metaProprio||typeof window.fbq!=="function")return;
+ if(!medicaoAtiva()||!metaProprio||typeof window.fbq!=="function")return;
  if(params)window.fbq("track",nome,params);else window.fbq("track",nome);
 }
 function carregar(){
- if(iniciou||!autorizado())return;
+ if(iniciou||!medicaoAtiva())return;
  iniciou=true;
  // A fila oficial permite registrar eventos imediatamente, sem esperar o script remoto.
  // Se outro integrador já criou um Pixel, não o reinicialize nem duplique os eventos.
@@ -72,7 +72,6 @@ function carregar(){
    // Evita a configuração automática de eventos que poderia conflitar com o checkout.
    n("set","autoConfig",false,String(cfg.metaPixelId));
    n("init",String(cfg.metaPixelId));
-   n("consent","grant");
    disparar("PageView");
    if(vendas)disparar("ViewContent",dadosEvento());
    const s=document.createElement("script");s.async=true;s.src=metaSrc;document.head.appendChild(s);
@@ -88,14 +87,16 @@ function atualizarPreferencia(){
   b.disabled=false;
   b.setAttribute("aria-pressed",String(b.dataset.cookieChoice===preferencia));
  });
- set("[data-cookie-status]",preferencia==="aceito"?"Medição opcional permitida.":preferencia==="recusado"?"Medição opcional recusada.":"Nenhuma preferência registrada.");
+ set("[data-cookie-status]",preferencia==="recusado"?"Medição desativada neste navegador.":"Medição ativa.");
 }
-// Autorizações já existentes: inicia imediatamente, sem novo clique, antes de preparar links.
-if(autorizado())carregar();
+// A entrada no domínio publicado já inicia a medição, sem solicitar aceite.
+// Remove o painel antigo, caso exista, sem alterar a estrutura comercial.
+document.getElementById("cookie-panel")?.remove?.();
+if(medicaoAtiva())carregar();
 
 // Checkout: o destino comercial continua disponível para todas as escolhas de privacidade.
-// A URL contém os parâmetros de campanha completos quando autorizados. Não repassa
-// identificadores publicitários recebidos para fora do site sem autorização.
+// A URL contém os parâmetros de campanha enquanto a medição estiver ativa.
+// Quando houver recusa, não encaminhar identificadores publicitários.
 const incoming=new URLSearchParams(location.search);
 const base=dados.checkout;
 // O Meta já envia nome da campanha, conjunto e anúncio. Preserva também
@@ -124,7 +125,7 @@ function urlNativa(extra){
 }
 function checkout(a){
  let extra;
- const permitir=autorizado();
+ const permitir=medicaoAtiva();
  if(permitir){
   try{
    const atual=new URL(a.href,location.href);
@@ -149,13 +150,13 @@ for(const evento of ["pointerdown","focusin","click","auxclick"]){
   // Somente se essa emissão estiver desativada no checkout e confirmada pelo produtor,
   // use origemInitiateCheckout="pagina" para medir um clique real, nunca hover/foco.
   const clique=evento==="click"&&(e.button===undefined||e.button===0)||evento==="auxclick"&&e.button===1;
-  if(clique&&e.isTrusted===true&&!e.defaultPrevented&&vendas&&autorizado()&&metaProprio&&!checkoutRegistrado&&cfg.origemInitiateCheckout==="pagina"){
+  if(clique&&e.isTrusted===true&&!e.defaultPrevented&&vendas&&medicaoAtiva()&&metaProprio&&!checkoutRegistrado&&cfg.origemInitiateCheckout==="pagina"){
    checkoutRegistrado=true;
    disparar("InitiateCheckout",{...dadosEvento(),num_items:1});
   }
  },true);
 }
-// Conserva a identificação na navegação interna, permitindo autorizar mais tarde.
+// Conserva a identificação na navegação interna.
 // Não use isso para transmitir dados a terceiros quando a preferência for negativa.
 const localPages=new Set(["","index","index.html","contato","contato.html","termos","termos.html","privacidade","privacidade.html"]);
 qs("a:not(.checkout-link)").forEach(a=>{
@@ -173,7 +174,7 @@ function escolher(v,{persistir=true}={}){
  preferencia=v;
  if(persistir&&v!==null)gravar(v);
  atualizarPreferencia();atualizarCheckout();
- if(v==="aceito"){carregar();return;}
+ if(v!=="recusado"){carregar();return;}
  // Revoga imediatamente antes de recarregar para descarregar os scripts opcionais.
  if(iniciou){
   if(metaProprio&&typeof window.fbq==="function")window.fbq("consent","revoke");
