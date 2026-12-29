@@ -10,7 +10,7 @@ const CONFIGURACAO = {
   "descricaoSeo": "Delicadeza Ferida, de Naldo dos Anjos. Para quem deseja preservar a delicadeza sem abrir mão da própria força.",
   "dominio": "https://delicadezaferida.com.br/",
   "preco": "R$10,90",
-  "precoAnterior": "R$27,00",
+  "precoAnterior": "R$37,90",
   "garantiaDias": 7,
   "responsavel": "Snateck",
   "documento": "",
